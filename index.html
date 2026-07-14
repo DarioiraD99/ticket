@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amministrazione Protetta - Alessia & Dario</title>
+    <!-- Tailwind CSS per uno stile moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons per icone pulite -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-100 py-4 px-6 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="p-2 bg-pink-50 text-pink-500 rounded-xl">
+                    <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+                </span>
+                <div>
+                    <h1 class="font-bold text-slate-900 leading-none">Amministrazione</h1>
+                    <span class="text-xs text-slate-400">Alessia & Dario</span>
+                </div>
+            </div>
+            <!-- Stato Sincronizzazione -->
+            <div id="sync-badge" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 transition-all duration-300">
+                <span class="w-2 h-2 rounded-full bg-slate-400" id="sync-dot"></span>
+                <span id="sync-text">Locale</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-md w-full mx-auto p-6 flex flex-col gap-6 justify-center">
+        
+        <!-- Card Principale Contatore -->
+        <div class="bg-white rounded-3xl p-8 shadow-xl shadow-slate-100 border border-slate-100 text-center relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-pink-50 rounded-full blur-2xl opacity-60"></div>
+            
+            <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-2">Ticket Disponibili</h2>
+            
+            <!-- Visualizzazione Numero -->
+            <div class="relative inline-block my-4">
+                <span id="ticket-count" class="text-8xl font-extrabold text-slate-900 tracking-tight transition-all duration-300 inline-block">
+                    -
+                </span>
+            </div>
+
+            <!-- Pulsanti di Controllo -->
+            <div class="flex gap-4 justify-center mt-6">
+                <button onclick="changeTickets(-1)" class="w-16 h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition-all shadow-sm">
+                    <i data-lucide="minus" class="w-6 h-6"></i>
+                </button>
+                <button onclick="handleVerifyAndAdd()" class="flex-1 h-16 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:opacity-95 active:scale-95 text-white font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-pink-100">
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                    Aggiungi Ticket
+                </button>
+            </div>
+        </div>
+
+        <!-- Registro Attività -->
+        <div class="bg-white rounded-2xl p-6 shadow-md shadow-slate-100 border border-slate-100 flex-1 flex flex-col max-h-[350px]">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
+                    Registro Attività
+                </h3>
+                <button onclick="clearHistory()" class="text-xs text-rose-500 hover:text-rose-600 font-medium transition-colors">
+                    Cancella
+                </button>
+            </div>
+            
+            <!-- Lista Storico -->
+            <div id="history-list" class="flex-1 overflow-y-auto space-y-3 pr-1 text-sm">
+                <!-- Generato via JS -->
+            </div>
+        </div>
+
+        <!-- Sezione Sincronizzazione -->
+        <div class="bg-slate-100 rounded-2xl p-4 border border-slate-200">
+            <button id="sync-btn" onclick="toggleSyncPanel()" class="w-full flex items-center justify-between text-sm font-semibold text-slate-700 hover:text-slate-900">
+                <span class="flex items-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-500" id="sync-btn-icon"></i>
+                    Gestisci Sincronizzazione
+                </span>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-300" id="sync-chevron"></i>
+            </button>
+            
+            <div id="sync-panel" class="hidden mt-4 pt-4 border-t border-slate-200 space-y-3">
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Per sincronizzare i ticket in tempo reale tra i vostri telefoni, generate una chiave condivisa e aprite lo stesso link su entrambi i dispositivi.
+                </p>
+                <div class="flex flex-col gap-2">
+                    <button onclick="setupNewSync()" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-950 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                        Genera Link di Sincronizzazione
+                    </button>
+                    <div id="share-link-container" class="hidden space-y-2">
+                        <input type="text" id="share-link-input" readonly class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-600 outline-none" onclick="this.select()">
+                        <button onclick="copyShareLink()" class="w-full py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5" id="copy-icon"></i>
+                            <span id="copy-text">Copia Link</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 px-6 text-center text-xs text-slate-400 max-w-md mx-auto w-full">
+        Sviluppato con ❤️ per il vostro accordo protetto
+    </footer>
+
+    <script>
+        // --- CONFIGURAZIONE E STATO ---
+        const LOCAL_STORAGE_KEY = 'amministrazione_tickets_v1';
+        const BUCKET_KEY = 'amministrazione_bucket_id';
+
+        // Endpoint della Netlify Function (sostituisce CountAPI, ormai dismesso)
+        const API_BASE = '/api/tickets';
+
+        // PIN Segreto di Alessia
+        // NB: essendo nel codice client è visibile a chi guarda il sorgente della pagina:
+        // funziona come "blocco" informale tra voi due, non come vera sicurezza.
+        const PIN_SEGRETO = "2910";
+        
+        let state = {
+            tickets: 2,
+            history: [{
+                id: Date.now(),
+                type: 'system',
+                text: 'Sistema inizializzato con 2 ticket protetti.',
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            }]
+        };
+
+        // Lettura parametri URL per sincronizzazione automatica
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlBucket = urlParams.get('bucket');
+        if (urlBucket) {
+            localStorage.setItem(BUCKET_KEY, urlBucket);
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        let bucketId = localStorage.getItem(BUCKET_KEY) || null;
+
+        // --- GESTIONE INIZIALE ---
+        function init() {
+            lucide.createIcons();
+            
+            // Carica prima i dati locali salvati sul telefono
+            const localData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (localData) {
+                state = JSON.parse(localData);
+            }
+            updateUI();
+
+            // Sincronizza subito con il cloud se la chiave è attiva
+            if (bucketId) {
+                pullFromCloud();
+            } else {
+                updateSyncBadge('local', 'Locale');
+            }
+        }
+
+        function saveLocally() {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // --- SINCRONIZZAZIONE (Netlify Blobs tramite Netlify Function) ---
+        async function pullFromCloud() {
+            if (!bucketId) return;
+            updateSyncBadge('loading', 'Sincronizzazione...');
+            try {
+                const res = await fetch(`${API_BASE}?key=${encodeURIComponent(bucketId)}`);
+                if (!res.ok) throw new Error('Risposta non valida dal server');
+
+                const remote = await res.json();
+
+                if (remote === null) {
+                    // Non esiste ancora nulla sul cloud: lo creiamo dal valore locale
+                    await pushToCloud();
+                    updateSyncBadge('synced', 'Sincronizzato');
+                    return;
+                }
+
+                if (JSON.stringify(remote) !== JSON.stringify(state)) {
+                    state = remote;
+                    saveLocally();
+                    updateUI();
+                }
+                updateSyncBadge('synced', 'Sincronizzato');
+            } catch (e) {
+                console.error("Errore Sync:", e);
+                updateSyncBadge('error', 'Offline');
+            }
+        }
+
+        async function pushToCloud() {
+            if (!bucketId) return;
+            updateSyncBadge('loading', 'Invio...');
+            try {
+                const res = await fetch(`${API_BASE}?key=${encodeURIComponent(bucketId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state)
+                });
+                if (!res.ok) throw new Error('Invio fallito');
+                updateSyncBadge('synced', 'Sincronizzato');
+            } catch (e) {
+                console.error("Errore invio cloud:", e);
+                updateSyncBadge('error', 'Errore Invio');
+            }
+        }
+
+        // --- VERIFICA PIN ALESSIA ---
+        async function handleVerifyAndAdd() {
+            const inputPin = prompt("Inserisci il PIN di autorizzazione (Proprietà di Alessia):");
+            if (inputPin === null) return;
+            
+            if (inputPin === PIN_SEGRETO) {
+                await changeTickets(1);
+            } else {
+                alert("Errore 401: Autorizzazione negata. Dario, giù le mani dal codice!");
+            }
+        }
+
+        // --- CAMBIA TICKET ---
+        async function changeTickets(amount) {
+            const currentTickets = state.tickets;
+            const newTickets = currentTickets + amount;
+            
+            if (newTickets < 0) {
+                alert("Non puoi scendere sotto lo zero! I patti sono patti. 😉");
+                return;
+            }
+
+            state.tickets = newTickets;
+            
+            // Genera storico locale
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const logType = amount > 0 ? 'add' : 'sub';
+            const logText = amount > 0 
+                ? `Aggiunto +${amount} ticket (${currentTickets} → ${newTickets})`
+                : `Utilizzato -${Math.abs(amount)} ticket (${currentTickets} → ${newTickets})`;
+
+            state.history.unshift({
+                id: Date.now(),
+                type: logType,
+                text: logText,
+                time: timeStr
+            });
+
+            if (state.history.length > 20) state.history.pop();
+
+            saveLocally();
+            updateUI();
+
+            // Salva subito online
+            if (bucketId) {
+                await pushToCloud();
+            }
+        }
+
+        async function clearHistory() {
+            const inputPin = prompt("Inserisci il PIN per confermare la cancellazione dello storico:");
+            if (inputPin === null) return;
+            
+            if (inputPin === PIN_SEGRETO) {
+                state.history = [];
+                saveLocally();
+                updateUI();
+                if (bucketId) {
+                    await pushToCloud();
+                }
+            } else {
+                alert("PIN Errato!");
+            }
+        }
+
+        // --- INTERFACCIA ---
+        function updateUI() {
+            document.getElementById('ticket-count').innerText = state.tickets;
+            
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+
+            if (state.history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 flex flex-col items-center gap-2">
+                        <i data-lucide="inbox" class="w-8 h-8 opacity-40"></i>
+                        Nessuna attività registrata.
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            state.history.forEach(item => {
+                let badgeStyle = "bg-slate-100 text-slate-600";
+                let icon = "info";
+
+                if (item.type === 'add') {
+                    badgeStyle = "bg-emerald-50 text-emerald-600 border border-emerald-100";
+                    icon = "arrow-up-right";
+                } else if (item.type === 'sub') {
+                    badgeStyle = "bg-pink-50 text-pink-600 border border-pink-100";
+                    icon = "arrow-down-left";
+                }
+
+                const itemHtml = `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100/50 hover:bg-slate-100/50 transition-all">
+                        <div class="flex items-center gap-2.5">
+                            <span class="p-1.5 rounded-lg ${badgeStyle}">
+                                <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-slate-700 font-medium">${item.text}</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 bg-white px-2 py-0.5 rounded-full border border-slate-100">${item.time}</span>
+                    </div>
+                `;
+                historyList.insertAdjacentHTML('beforeend', itemHtml);
+            });
+
+            lucide.createIcons();
+        }
+
+        function updateSyncBadge(status, text) {
+            const badge = document.getElementById('sync-badge');
+            const dot = document.getElementById('sync-dot');
+            const textEl = document.getElementById('sync-text');
+
+            badge.className = "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all duration-300";
+            dot.className = "w-2 h-2 rounded-full";
+
+            if (status === 'synced') {
+                badge.classList.add('bg-emerald-50', 'text-emerald-700');
+                dot.classList.add('bg-emerald-500');
+            } else if (status === 'loading') {
+                badge.classList.add('bg-amber-50', 'text-amber-700');
+                dot.classList.add('bg-amber-500', 'animate-pulse');
+            } else if (status === 'error') {
+                badge.classList.add('bg-rose-50', 'text-rose-700');
+                dot.classList.add('bg-rose-500');
+            } else {
+                badge.classList.add('bg-slate-100', 'text-slate-600');
+                dot.classList.add('bg-slate-400');
+            }
+
+            textEl.innerText = text;
+        }
+
+        // --- SISTEMA DI CONDIVISIONE ---
+        function toggleSyncPanel() {
+            const panel = document.getElementById('sync-panel');
+            const chevron = document.getElementById('sync-chevron');
+            panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+
+            if (!panel.classList.contains('hidden') && bucketId) {
+                showShareLink();
+            }
+        }
+
+        async function setupNewSync() {
+            if (bucketId) {
+                if (!confirm("Hai già una sincronizzazione attiva. Creando un nuovo link scollegherai questo dispositivo dal database precedente. Vuoi procedere?")) return;
+            }
+
+            updateSyncBadge('loading', 'Creazione Chiave...');
+            
+            // Genera una chiave univoca locale
+            const rand = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+            bucketId = rand;
+            localStorage.setItem(BUCKET_KEY, bucketId);
+            
+            // Invia lo stato attuale al database online
+            await pushToCloud();
+            showShareLink();
+            updateSyncBadge('synced', 'Sincronizzato');
+            alert("Chiave creata! Condividi il link generato con Alessia.");
+        }
+
+        function showShareLink() {
+            const container = document.getElementById('share-link-container');
+            const input = document.getElementById('share-link-input');
+            const shareUrl = `${window.location.origin}${window.location.pathname}?bucket=${bucketId}`;
+            
+            input.value = shareUrl;
+            container.classList.remove('hidden');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('share-link-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            
+            navigator.clipboard.writeText(input.value).then(() => {
+                const copyText = document.getElementById('copy-text');
+                const copyIcon = document.getElementById('copy-icon');
+                
+                copyText.innerText = "Copiato!";
+                copyIcon.setAttribute('data-lucide', 'check');
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    copyText.innerText = "Copia Link";
+                    copyIcon.setAttribute('data-lucide', 'copy');
+                    lucide.createIcons();
+                }, 2000);
+            });
+        }
+
+        // Rifà il pull ogni volta che l'utente torna sulla pagina/app (utile su mobile)
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && bucketId) {
+                pullFromCloud();
+            }
+        });
+
+        window.onload = init;
+    </script>
+</body>
+</html>
